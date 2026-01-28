@@ -45,3 +45,47 @@ lwIP internally creates a number of membuffer objects during init: a ring buffer
     * _This is mainly used in the TLS memory objects_
 * BUFFER_LOCK_SIZE: This flag prevents the membuffer from growing beyond its initial_size.
 * BUFFER_USER_ALLOC: Indicates the buffer object is owned by the user, not lwIP. This mainly doesn't count its usage against the lwIP max heap. **If you are not passing this flag to custom membuffers, you will eat up lwIP heap**.
+
+## Growing/Shrinking
+
+The default behavior of membuffer objects is that upon creation they allocate `initial_size` bytes. As the buffer fills up to a certain percentage (default 80%) it will begin to grow to accommodate more data. Growth will occur in multiples of `step_size` via `realloc` like so: `grow_by = step_size * N` where N is the smallest multiple of the step size needed to fully hold the data + 1.
+
+As the buffer empties, it begins to check for if it should shrink. A hysteresis with increasing delay is used to ensure that the buffer only begins to shrink when usage falls off for a period of time. A shrink is successful if the timeout is hit and usage is below half of currently-allocated capacity at the time. An example of this behavior is:
+
+```
+initial: alloc 2048, max 8096, step 512
+    bytes_written: 1024 => usage 1024/2048 50%
+    bytes_written: 512 => usage 1536/2048 75%
+    bytes_written: 1024 => failure to alloc, grow by step
+    realloc 3072 (512 * N, N = 1 + 1) => usage 2560/3072 83%
+    bytes_removed: 512 => usage 2048/3072 67%
+    bytes_removed: 512 => usage 1536/3072 50%
+    bytes_removed: 512 => usage 1024/2072 33%
+    * now below shrink threshold (<50%), wait 5s, if still <50%...
+    realloc 2560 (decrease by step size) => usage 1024/2560 40%
+    * if below 50% for 10s
+    realloc 2048 (decrease by step size) => usage 1024/2048 50%
+``` 
+
+Note the hysteresis in -- (1) how we have to stay below 50% for (2) an increasing amount of time -- in order to actually let the buffer shrink. This system is meant to prevent constant grow/shrink and make it more likely a buffer will grow to and then remain at its ideal size based on stack throughput.
+
+## Pressure and Throttling
+
+Each membuffer can track its own pressure level (usage / max_size). Pressure on a membuffer builds into pressure states defined as:
+
+* MEM_PRESSURE_NONE,
+* MEM_PRESSURE_MILD (>70%)
+* MEM_PRESSURE_HIGH (>85%)
+* MEM_PRESSURE_SEVERE (>90%)
+* MEM_PRESSURE_CRITICAL (>95% or cannot grow)
+
+There is also a MEM_PRESSURE_GLOBAL flag that may be and'ed into the pressure level (0x800000). This flag will be set when lwIP is reporting that global pressure is at the indicated level. A user callback can test for that flag to handle or ignore that pressure state.
+
+Each membuffer can have a pressure callback function registered. This callback allows the caller to be informed when pressure rises on a membuffer and to handle that pressure accordingly.
+
+```
+typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);
+```
+
+
+
