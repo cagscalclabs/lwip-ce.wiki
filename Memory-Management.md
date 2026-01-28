@@ -12,7 +12,7 @@ The custom allocator works by defining _membuffer_ contexts.
 // Creates a membuffer context.
 /*
  * type = MEM_BUFFER_RING, MEM_BUFFER_POOL, MEM_BUFFER_FILE 
- * owner = Process owner ID (should be >= MEM_BUF_OWNER_USER)
+ * owner = Process owner ID (should be >= MEM_BUF_OWNER_USER) if caller-used
  * initial_size = starting allocation size
  * max_size = maximum grow-to size
  * step_size = grow interval, block size
