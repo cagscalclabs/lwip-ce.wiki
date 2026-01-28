@@ -32,9 +32,9 @@ lwIP internally creates a number of membuffer objects during init: a ring buffer
 
 ## Types
 
-* MEM_BUFFER_RING: Defines a ring buffer starting at `initial_size`, maxing at `max_size`, with a grow size of `step_size`
-* MEM_BUFFER_POOL: Defines a continuous pool buffer divided into blocks of `step` size. Starts at `initial_size`, maxes at `max_size`, and grows by `step_size`.
-* MEM_BUFFER_FILE: Defines a one-shot buffer. Behavior TBD.
+* MEM_BUFFER_RING: Defines a ring buffer starting at `initial_size`, maxing at `max_size`, with a grow size of `step_size`. Ideal for streaming buffers (ex: USB RX/TX, TCP, etc)
+* MEM_BUFFER_POOL: Defines a continuous pool buffer divided into blocks of `step` size. Starts at `initial_size`, maxes at `max_size`, and grows by `step_size`. Ideal for fixed block size allocations (ex: pbufs).
+* MEM_BUFFER_FILE: Defines a one-shot buffer. Best for opening files when contents need to be worked on (not simply read in place). Behavior TBD.
 
 ## Flags
 
@@ -57,7 +57,7 @@ initial: alloc 2048, max 8096, step 512
     bytes_written: 1024 => usage 1024/2048 50%
     bytes_written: 512 => usage 1536/2048 75%
     bytes_written: 1024 => failure to alloc, grow by step
-    realloc 3072 (512 * N, N = 1 + 1) => usage 2560/3072 83%
+    realloc 3072 (512 * N, N = next step multiple + one extra step) => usage 2560/3072 83%
     bytes_removed: 512 => usage 2048/3072 67%
     bytes_removed: 512 => usage 1536/3072 50%
     bytes_removed: 512 => usage 1024/3072 33%
