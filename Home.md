@@ -6,6 +6,7 @@ Each layer is caller-agnostic and communicates upward through callbacks, keeping
 # Platforms
 
 Target device: TI-84 Plus CE family (eZ80-based)
+
 Runtime environment: TI-OS programs using the CE toolchain ecosystem
 
 # Intended Use
