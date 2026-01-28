@@ -44,4 +44,4 @@ lwIP internally creates a number of membuffer objects during init: a ring buffer
     * The buffer context is about to be destroyed
     * _This is mainly used in the TLS memory objects_
 * BUFFER_LOCK_SIZE: This flag prevents the membuffer from growing beyond its initial_size.
-* BUFFER_USER_ALLOC: Indicates the buffer object is owned by the user, not lwIP. This mainly doesn't count its usage against the lwIP max heap.
+* BUFFER_USER_ALLOC: Indicates the buffer object is owned by the user, not lwIP. This mainly doesn't count its usage against the lwIP max heap. **If you are not passing this flag to custom membuffers, you will eat up lwIP heap**.
