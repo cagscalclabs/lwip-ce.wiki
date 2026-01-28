@@ -2,7 +2,7 @@
 
 lwIP-CE brings practical TCP/IP networking to the TI-84 Plus CE by integrating a lightweight IP stack with USB-based Ethernet drivers designed for the calculator. It’s built for real hardware, predictable memory use, and a clean separation between layers.
 Each layer is caller-agnostic and communicates upward through callbacks, keeping the system simple and deterministic.
-Target device: TI-84 Plus CE family (eZ80-based)
+> Target device: TI-84 Plus CE family (eZ80-based)
 
 # Intended Use
 
