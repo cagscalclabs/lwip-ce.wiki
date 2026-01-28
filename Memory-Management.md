@@ -1,6 +1,8 @@
-# Intro
+# Intro & Init
 
 lwIP-CE sports a dynamic malloc-abstraction allocator with pressure detection and throttling. This means that in order to initialize the memory system you must pass a maximum heap size as well as pointers to _malloc_, _realloc_, and _free_.
+
+`mem_init(1024*32, malloc, realloc, free);`
 
 # Membuffer Contexts/Ownership
 
