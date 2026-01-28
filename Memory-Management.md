@@ -60,7 +60,7 @@ initial: alloc 2048, max 8096, step 512
     realloc 3072 (512 * N, N = 1 + 1) => usage 2560/3072 83%
     bytes_removed: 512 => usage 2048/3072 67%
     bytes_removed: 512 => usage 1536/3072 50%
-    bytes_removed: 512 => usage 1024/2072 33%
+    bytes_removed: 512 => usage 1024/3072 33%
     * now below shrink threshold (<50%), wait 5s, if still <50%...
     realloc 2560 (decrease by step size) => usage 1024/2560 40%
     * if below 50% for 10s
@@ -81,7 +81,9 @@ Each membuffer can track its own pressure level (usage / max_size). Pressure on 
 * MEM_PRESSURE_SEVERE (>90%)
 * MEM_PRESSURE_CRITICAL (>95% or cannot grow)
 
-There is also a `MEM_PRESSURE_GLOBAL` flag that may be and'ed into the pressure level (0x800000). This flag will be set when lwIP is reporting that global pressure is at the indicated level. A user callback can test for that flag to handle or ignore that pressure state.
+Local membuffer pressure is defined as `pressure = usage / max`.
+
+There is also a `MEM_PRESSURE_GLOBAL` flag that may be and'ed into the pressure level (0x800000). This flag will be set when lwIP is reporting that global pressure is at the indicated level. A user callback can test for that flag to handle or ignore that pressure state. Global pressure is defined as `global_pressure = total_usage / lwIP_heap_max`.
 
 Each membuffer can have a pressure callback function registered. This callback allows the caller to be informed when pressure rises on a membuffer and to handle that pressure accordingly.
 
