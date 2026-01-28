@@ -32,6 +32,8 @@ if (usb_Init(eth_usb_event_callback, NULL, NULL, USB_DEFAULT_INIT_FLAGS))
     return false;
 bool network_active = true;
 do {
+    usb_HandleEvents();
+    sys_check_timeouts();
     // process network IO
     // process GFX
     // process keypress/file access, etc
