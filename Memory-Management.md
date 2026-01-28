@@ -18,6 +18,7 @@ The custom allocator works by defining _membuffer_ contexts.
  * flags = behavior flags: BUFFER_SECURE_MODE, BUFFER_LOCK_SIZE
  *     BUFFER_SECURE_MODE = auto erase used/freed/released memory
  *     BUFFER_LOCK_SIZE = prohibit grow-to, lock size to initial_size
+ *     BUFFER_USER_ALLOC = marks the buffer as user-created 
  */
 struct mem_buffer *mem_buffer_create(
     enum mem_buffer_type type,
@@ -26,6 +27,8 @@ struct mem_buffer *mem_buffer_create(
     size_t step_size,
     uint8_t flags);
 ```
+
+lwIP internally creates a number of membuffer objects during init: a ring buffer for Ethernet RX/TX and TLS handshake ingestion, and pools of various block-sizes to serve as the pbuf pool. The caller can define their own membuffer objects as well.
 
 ## Types
 
@@ -41,3 +44,4 @@ struct mem_buffer *mem_buffer_create(
     * The buffer context is about to be destroyed
     * _This is mainly used in the TLS memory objects_
 * BUFFER_LOCK_SIZE: This flag prevents the membuffer from growing beyond its initial_size.
+* BUFFER_USER_ALLOC: Indicates the buffer object is owned by the user, not lwIP. This mainly doesn't count its usage against the lwIP max heap.
