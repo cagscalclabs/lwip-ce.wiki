@@ -22,8 +22,8 @@ The custom allocator works by defining _membuffer_ contexts.
  */
 struct mem_buffer *mem_buffer_create(
     enum mem_buffer_type type,
-    size_t initial_cap,
-    size_t max_cap,
+    size_t initial_size,
+    size_t max_size,
     size_t step_size,
     uint8_t flags);
 ```
