@@ -50,6 +50,6 @@ Obviously your real code will be much more complicated... setting network state 
 
 # Sending and receiving traffic
 
-You will typically interact with the protocol layer of lwIP in your programs (not the socket API). This is because we do not have a socket implementation for the device in NOSYS mode. 
+You will typically interact with the protocol layer of lwIP via **protocol control blocks** (PCBs) in your programs. This platform doesn't have an architecture compatible with the built-in sockets API, so we cannot expose it. _Though, we may add a custom-built one if enough people ask for it._
 
 NonGNU has published [fairly comprehensive documentation](https://www.nongnu.org/lwip/2_1_x/index.html) for lwIP. Rather than write up my own, I'll simply redirect all general API questions there (TLS API and specific port details will be elaborated on here, as they are custom).
