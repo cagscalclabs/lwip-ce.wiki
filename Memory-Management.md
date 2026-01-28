@@ -79,7 +79,7 @@ Each membuffer can track its own pressure level (usage / max_size). Pressure on 
 * MEM_PRESSURE_SEVERE (>90%)
 * MEM_PRESSURE_CRITICAL (>95% or cannot grow)
 
-There is also a MEM_PRESSURE_GLOBAL flag that may be and'ed into the pressure level (0x800000). This flag will be set when lwIP is reporting that global pressure is at the indicated level. A user callback can test for that flag to handle or ignore that pressure state.
+There is also a `MEM_PRESSURE_GLOBAL` flag that may be and'ed into the pressure level (0x800000). This flag will be set when lwIP is reporting that global pressure is at the indicated level. A user callback can test for that flag to handle or ignore that pressure state.
 
 Each membuffer can have a pressure callback function registered. This callback allows the caller to be informed when pressure rises on a membuffer and to handle that pressure accordingly.
 
