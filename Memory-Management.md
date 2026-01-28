@@ -4,7 +4,7 @@ lwIP-CE sports a dynamic malloc-abstraction allocator with pressure detection an
 
 `mem_init(1024*32, malloc, realloc, free);`
 
-# Membuffer Contexts/Ownership
+# Membuffer Contexts
 
 The custom allocator works by defining _membuffer_ contexts.
 
