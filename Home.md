@@ -7,8 +7,6 @@ Each layer is caller-agnostic and communicates upward through callbacks, keeping
 
 Target device: TI-84 Plus CE family (eZ80-based)
 
-Runtime environment: TI-OS programs using the CE toolchain ecosystem
-
 # Intended Use
 
 lwIP-CE is intended to cover the “useful everyday networking” set that fits the platform. It is built with the following protocols:
