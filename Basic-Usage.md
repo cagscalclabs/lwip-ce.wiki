@@ -23,7 +23,7 @@ This page covers the typical init flow for lwIP-CE on the TI-84+ CE: initializin
 6. Exit program
 
 Here is an example of this in code.
-`
+```
 if (!mem_init(1024*32, malloc, free, realloc))
     return false;
 if (lwip_init(&conf) != ERR_OK)
@@ -43,7 +43,7 @@ do {
 } while (network_active);
 usb_Cleanup();
 exit();
-`
+```
 Obviously your real code will be much more complicated... setting network state through callback functions, checking state the in network_active loop. But you get the general idea.
 
 # Sending and receiving traffic
