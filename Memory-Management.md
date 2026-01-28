@@ -87,5 +87,11 @@ Each membuffer can have a pressure callback function registered. This callback a
 typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);
 ```
 
+### Internal Throttling
+
+* Ethernet TX: Errors at critical
+* Ethernet RX: As pressure rises, USB RX callbacks are registered less frequently or paused entirely
+* TLS: As pressure rises, ALTCP window updates are sent less frequently
+* lwIP pools: Frequency of intake from Ethernet RX ring slows down
 
 
