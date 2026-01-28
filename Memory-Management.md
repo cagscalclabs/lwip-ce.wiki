@@ -12,7 +12,6 @@ The custom allocator works by defining _membuffer_ contexts.
 // Creates a membuffer context.
 /*
  * type = MEM_BUFFER_RING, MEM_BUFFER_POOL, MEM_BUFFER_FILE 
- * owner = Process owner ID (should be >= MEM_BUF_OWNER_USER) if caller-used
  * initial_size = starting allocation size
  * max_size = maximum grow-to size
  * step_size = grow interval, block size
@@ -22,10 +21,23 @@ The custom allocator works by defining _membuffer_ contexts.
  */
 struct mem_buffer *mem_buffer_create(
     enum mem_buffer_type type,
-    enum mem_buffer_owner owner,
     size_t initial_cap,
     size_t max_cap,
-    size_t step,
+    size_t step_size,
     uint8_t flags);
 ```
 
+## Types
+
+* MEM_BUFFER_RING: Defines a ring buffer starting at `initial_size`, maxing at `max_size`, with a grow size of `step_size`
+* MEM_BUFFER_POOL: Defines a continuous pool buffer divided into blocks of `step` size. Starts at `initial_size`, maxes at `max_size`, and grows by `step_size`.
+* MEM_BUFFER_FILE: Defines a one-shot buffer. Behavior TBD.
+
+## Flags
+
+* BUFFER_SECURE_MODE: This flag being set causes data in the buffer to be erased under the following conditions:
+    * A ring buffer pop operation - erases the bytes popped
+    * Any buffer shrink operation, after consolidation, the to-be-released region is erased first
+    * The buffer context is about to be destroyed
+    * _This is mainly used in the TLS memory objects_
+* BUFFER_LOCK_SIZE: This flag prevents the membuffer from growing beyond its initial_size.
