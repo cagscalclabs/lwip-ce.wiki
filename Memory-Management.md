@@ -85,7 +85,7 @@ Local membuffer pressure is defined as `pressure = usage / max`.
 
 There is also a `MEM_PRESSURE_GLOBAL` flag that may be and'ed into the pressure level (0x800000). This flag will be set when lwIP is reporting that global pressure is at the indicated level. A user callback can test for that flag to handle or ignore that pressure state. Global pressure is defined as `global_pressure = total_usage / lwIP_heap_max`.
 
-Each membuffer can have a pressure callback function registered. This callback allows the caller to be informed when pressure rises on a membuffer and to handle that pressure accordingly.
+Each membuffer can have a pressure callback function registered. This callback allows the caller to be informed when pressure rises on a membuffer and to handle that pressure accordingly. The callback will be called when the pressure level of the current membuffer object changes and when global pressure changes, in which case the global flag will be set.
 
 ```
 typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);
