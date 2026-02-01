@@ -154,7 +154,7 @@ typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum me
 
 If you are using the membuffer API in your own program (in addition to its use in lwIP, you have the ability to control buffer behavior based on its pressure. You would typically do this by registering a _pressure callback function_ to your membuffer object that would inform you of changes to the pressure state of that buffer. Within your callback you would respond with behavior that causes frames meant for your app to come slower. Some examples of this behavior are:
 
-* call `tls_recved()` less frequently (which advertises TLS window changes less often, so the remote slows down)
+* call `tcp_recved()` less frequently (which advertises TLS window changes less often, so the remote slows down)
 * slow down refresh rate of any content that is requested at regular intervals
 
 You can set a pressure callback like so:
