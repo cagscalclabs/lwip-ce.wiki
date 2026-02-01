@@ -69,6 +69,58 @@ initial: alloc 2048, max 8096, step 512
 
 Note the hysteresis in -- (1) how we have to stay below 50% for (2) an increasing amount of time -- in order to actually let the buffer shrink. This system is meant to prevent constant grow/shrink and make it more likely a buffer will grow to and then remain at its ideal size based on stack throughput.
 
+## Reading/Writing/Allocating Membuffers
+
+**Ring Buffers**
+
+```
+// writes data to the buffer
+bool mem_buffer_push(struct mem_buffer *mb, const uint8_t *data, size_t len);
+
+// reads data from the buffer and removes it
+size_t mem_buffer_pop(struct mem_buffer *mb, uint8_t *out, size_t len);
+
+// reads data from the buffer without removing it
+bool mem_buffer_peek(const struct mem_buffer *mb, size_t offset, uint8_t *out, size_t len);
+```
+
+Ring buffers also support asynchronous reading via a _drain function_. You can enable this like so:
+
+```
+// Configure the drain function internally
+bool mem_buffer_set_drain(struct mem_buffer *mb, mem_drain_fn drain_fn, void *drain_fn_data);
+
+// Invoke the drain callback function
+size_t mem_buffer_drain(struct mem_buffer *mb, size_t budget);
+```
+
+The drain function has a prototype of: `typedef size_t (*mem_drain_fn)(struct mem_buffer *mb, void *user, size_t budget);`.
+
+The use of this would be: if you have an async API, a USB timer, or lwIP timer, you can write a callback function for that API that would use the `mem_buffer_drain` function which would pop _budget_ items off the ring buffer. An _item_ can be whatever you define it as--either a bunch of fixed size objects, zero-terminated strings, length-prefixed segments. Your drain function would be responsible for parsing the buffer using a combination of _peek_ and _pop_ to read up to _budget_ items.
+
+_Note, this doesn't have to be done async. You can call pop/peek yourself synchronously. The async API is something I designed specifically for ring buffers to give me more control over how TLS, Ethernet (and possibly later the socket API if I write one) can handle data and timing, so I just made it forward-facing in case anyone finds it useful._
+
+**Pool Buffers**
+
+```
+// Wrapper for standard malloc - returns a pointer to a free block in the pool
+void *mem_buffer_malloc(struct mem_buffer *mb, size_t size);
+
+// Wrapper for standard free - frees a block in the pool
+void mem_buffer_free(struct mem_buffer *mb, void *ptr);
+```
+
+**File Buffers**
+
+File buffers also use `mem_buffer_malloc` and `mem_buffer_free`, but the usage is slightly different. There is no upfront reserved buffer, only the metadata is initialized. You can allocate, between all buffer slots, up to _max_size_ bytes and/or up to 5 FILE slots before space is out and allocations fail. 
+
+* FILE type buffers do not trigger pressure mechanics. 
+* FILE type buffers ignore `initial_size` and `step_size`.
+* FILE type buffers obey the BUFFER_SECURE_MODE and BUFFER_USER_ALLOC flag. They ignore the BUFFER_LOCK_SIZE flag.
+
+_It should go without saying that you should be opting to read files like programs and appvars in-place instead of copying them all to RAM. Only use this buffer type if you need to keep a copy of a file's contents or if you need to transform/decrypt the file (ex: PKCS#8 encrypted private key)._
+
+
 ## Pressure and Throttling
 
 ### Pressure Levels 
@@ -91,23 +143,48 @@ Each membuffer can have a pressure callback function registered. This callback a
 typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);
 ```
 
-### Throttling
-
-**Internal Throttling**
+### Internal Throttling
 
 * Ethernet TX: Errors at critical
 * Ethernet RX: As pressure rises, USB RX callbacks are registered less frequently or paused entirely
 * TLS: As pressure rises, ALTCP window updates are sent less frequently
 * lwIP pools: Frequency of intake from Ethernet RX ring slows down
 
-**User Throttling**
+### User Throttling
 
-If you are using the membuffer API in your own program (in addition to its use in lwIP, you have the ability to set a pressure behavior yourself for your memory region. This could be something like fetching player data requests less often if your entity data buffer is filling up, or getting screen graphics updates less frequently if your sprite buffer is filling up. To set pressure behavior, use the following function:
+If you are using the membuffer API in your own program (in addition to its use in lwIP, you have the ability to control buffer behavior based on the pressure on the API. You would typically do this by registering a _pressure callback function_ to your membuffer object that would inform you of changes to the pressure state of that buffer. Within your callback you would respond with behavior that causes frames meant for your app to come slower. Some examples of this behavior are:
+
+* call `tls_recved()` less frequently (which advertises TLS window changes less often, so the remote slows down)
+* slow down refresh rate of any content that is requested at regular intervals
+
+You can set a pressure callback like so:
 
 `void mem_buffer_set_pressure_cb(struct mem_buffer *mb, mem_pressure_cb cb);`
 
-This takes as arguments a pointer to a membuffer object and a pressure callback function:
+where the pressure callback function is defined as:
 
 `typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);`
 
+Example usage in throttling graphics:
+```
+uint8_t gfx_update_freq_ticks = 1;
+uint8_t current_pressure_level = MEM_PRESSURE_NONE;
+
+void my_gfx_pressure_cb(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level) {
+    uint8_t delta = (current_pressure_level < level)
+        ? (level - current_pressure_level)
+        : (current_pressure_level - level);
+    if (delta > 7) delta = 7;
+    if (current_pressure_level < level) {
+        gfx_update_freq_ticks <<= delta;
+    } else if (current_pressure_level > level) {
+        gfx_update_freq_ticks >>= delta;
+        if (gfx_update_freq_ticks == 0) gfx_update_freq_ticks = 1;
+    }
+    current_pressure_level = level;
+}
+
+// your app-network code to fetch graphics would then use gfx_update_freq_ticks to control
+// how often updates are requested
+```
 
