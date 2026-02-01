@@ -91,11 +91,23 @@ Each membuffer can have a pressure callback function registered. This callback a
 typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);
 ```
 
-### Internal Throttling
+### Throttling
+
+**Internal Throttling**
 
 * Ethernet TX: Errors at critical
 * Ethernet RX: As pressure rises, USB RX callbacks are registered less frequently or paused entirely
 * TLS: As pressure rises, ALTCP window updates are sent less frequently
 * lwIP pools: Frequency of intake from Ethernet RX ring slows down
+
+**User Throttling**
+
+If you are using the membuffer API in your own program (in addition to its use in lwIP, you have the ability to set a pressure behavior yourself for your memory region. This could be something like fetching player data requests less often if your entity data buffer is filling up, or getting screen graphics updates less frequently if your sprite buffer is filling up. To set pressure behavior, use the following function:
+
+`void mem_buffer_set_pressure_cb(struct mem_buffer *mb, mem_pressure_cb cb);`
+
+This takes as arguments a pointer to a membuffer object and a pressure callback function:
+
+`typedef void (*mem_pressure_cb)(struct mem_buffer *mb, size_t requested, enum mem_pressure_level level);`
 
 
