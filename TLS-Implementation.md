@@ -128,7 +128,7 @@ This model shifts certificate authenticity verification off-device and replaces 
 
 ## Threat Surface
 
-This TLS implementation is designed for:
+This truststore implementation is designed for:
 * Intentional outbound connections initiated by the user.
 * Environments where trust anchors are curated and distributed via signed release artifacts.
 * Platforms where computational constraints prohibit repeated on-device PKI signature validation.
