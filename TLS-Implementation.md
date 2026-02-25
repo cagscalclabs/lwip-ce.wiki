@@ -111,7 +111,7 @@ Validation proceeds as follows for each certificate in the chain (starting at le
 4. Validate CA constraints: 
 > * `CA = true`
 > * `keyUsage` includes `keyCertSign`
-> If constraints are inconsistent with CA expectations, reject and continue to the next certificate in the chain.
+> * If constraints are inconsistent with CA expectations, reject and continue to the next certificate in the chain.
 5. If enabled by user configuration, also validate:
 > * Owner ID
 > * Issuer ID
