@@ -1,6 +1,6 @@
 lwIP comes with a constrained TLS 1.3 implementation designed specifically for the TI-84+ CE. It implements the minimal set of primitives required for interoperable TLS 1.3 connections:
 
-* x25519 Ephemeral Elliptic Curve Diffie-Hellman.
+* x25519 Ephemeral Elliptic Curve Diffie-Hellman
 * Signed SPKI-pinned trust model
 * AES-128-GCM_SHA-256
 * ECDHE and PSK connection paths with PSK-based session resumption.
@@ -10,14 +10,14 @@ Users may also access individual cryptographic primitives and modules directly w
 
 * Random number generator
 * x25519
-* AES-GCM and AES-CBC (128-, 192-, and 256- bit keys)
+* AES-GCM and AES-CBC (128-, 192-, and 256-bit keys)
 * RSA (1024-2048 bit keys), including RSA-PSS and RSA-OAEP
-* SHA-256 and HMAC-SHA-256.
+* SHA-256 and HMAC-SHA-256
 * Password-based Key Derivation (PBKDF2) for AES/RSA key derivation and password hashing
 * Cursor-based DER parser, Base64 encode/decode
 * PKCS#8 key import/decode, X.509 certificate import/decode
 
-The implementation was developed with careful attention to RFC compliance within the constraints of a 15 MHz embedded platform. Certain performance-drive tradeoffs were required (ex: SPKI pinning for trust anchoring rather than full on-device certificate chain signature verification). 
+The implementation was developed with careful attention to RFC compliance within the constraints of a 15 MHz embedded platform. Certain performance-driven tradeoffs were required (eg: SPKI pinning for trust anchoring rather than full on-device certificate chain signature verification). 
 
 **This TLS stack is engineered for the constrained platform listed and should not be assumed to provide the same security margins, attack surface hardening, or validation depth as a full desktop-class TLS implementation. Some limitations arise directly from the hardware architecture and operational mechanics of the device itself and cannot be mitigated purely through software. Further elaboration follows.** 
 
@@ -38,7 +38,7 @@ The TLS implementation uses a signed, SPKI-pinned trust model designed to minimi
 1. Trust store authenticity validation (once at TLS initialization)
 2. SPKI-based certificate chain validation (at connection time)
 
-This separation allows us to perform only one computationally-intensive signature verification while connection-time validation relies on significantly faster hash computations and metadata checks. I remain open to implementing full chain signature verification should we manage to accelerate RSA significantly or add a fast P-256 algorithm, but for now this will be the sole mechanism.
+This separation allows us to perform only one computationally-intensive signature verification while connection-time validation relies on significantly faster hash computations and metadata checks. Full on-device certificate signature verification may be introduced in future revisions if sufficient performance optimizations (e.g., accelerated RSA or P-256 support) become feasible. At present, SPKI-based trust anchoring is the sole validation mechanism.
 
 ## Trust Store Generation
 
@@ -92,7 +92,10 @@ If signature verification succeeds:
 * The truststore enters a success state.
 * TLS connections may proceed normally.
 
-We premise our security model upon implicit trust of the runner OS's trust store, which will be some flavor of Ubuntu, and on the cryptographic strength of RSA-2048. Unless the signing key is compromised, the authenticity of the truststore is cryptographically guaranteed.
+The security model assumes the integrity of the CI runner’s operating system trust store (currently Ubuntu-based) and the cryptographic strength of RSA-2048. The truststore authenticity is therefore anchored to:
+
+* The integrity of the CI environment
+* The confidentiality of the RSA-2048 signing key
 
 IMPORTANT: **If the signing key for the trust store is ever compromised, we will revoke the key as soon as we become aware and issue a new keypair. We will immediately rebuild both lwIP-CE and `truststore-latest`, and the breach will be announced under the repository's Security Advisories and within the project Discord server, as well as on Cemetech and any other TI-84+ CE enthusiast forum whose user base espouses this project.**
 
