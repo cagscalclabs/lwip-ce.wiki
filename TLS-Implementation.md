@@ -6,20 +6,22 @@ lwIP comes with a constrained TLS 1.3 implementation designed specifically for t
 * ECDHE and PSK connection paths with PSK-based session resumption.
 * A hardware entropy-collection mechanism that samples the most statistically volatile SRAM region and compresses it via SHA-256 and XOR into rand_u32 output.
 
-Users can also access specific primitives/modules in their own code without firing up the TLS stack in its entirety. This includes:
+Users may also access individual cryptographic primitives and modules directly without invoking the entire TLS stack. Available components include:
 
-* The random generator
+* Random number generator
 * x25519
-* AES-GCM and AES-CBC for 128, 192, and 256 bit key lengths
-* RSA for 1024-2048 bit keys, with RSA-PSS and RSA-OAEP
-* SHA-256, or HMAC-SHA-256.
-* Password-based Key Derivation (for deriving AES/RSA keys from password or for just password encryption)
+* AES-GCM and AES-CBC (128-, 192-, and 256- bit keys)
+* RSA (1024-2048 bit keys), including RSA-PSS and RSA-OAEP
+* SHA-256 and HMAC-SHA-256.
+* Password-based Key Derivation (PBKDF2) for AES/RSA key derivation and password hashing
 * Cursor-based DER parser, Base64 encode/decode
 * PKCS#8 key import/decode, X.509 certificate import/decode
 
 The implementation was developed with careful attention to RFC compliance within the constraints of a 15 MHz embedded platform. Certain performance-drive tradeoffs were required (ex: SPKI pinning for trust anchoring rather than full on-device certificate chain signature verification). 
 
-**This TLS stack is engineered for the constrained platform listed and should not be assumed to provide the same security margins, attack surface hardening, or validation depth as a full desktop-class TLS implementation. Some limitations arise directly from the hardware architecture and operational mechanics of the device itself and cannot be mitigated purely through code. Further elaboration follows.** 
+**This TLS stack is engineered for the constrained platform listed and should not be assumed to provide the same security margins, attack surface hardening, or validation depth as a full desktop-class TLS implementation. Some limitations arise directly from the hardware architecture and operational mechanics of the device itself and cannot be mitigated purely through software. Further elaboration follows.** 
+
+This implementation prioritizes deterministic performance and practical interoperability within platform constraints.
 
 # API Usage
 
@@ -31,6 +33,34 @@ Placeholder
 
 # Signed SPKI-Pinned Trust Store Descriptor
 
-Placeholder
+The trust model espoused by this TLS implementation requires that we validate signature once upon stack initialization and then perform Certificate chain validation upon TLS connect using less computationally heavy logic. There are three stages to this model that are worth note.
+
+## Trust Store Generation
+
+The trust store is a TI-84+ CE Application Variable (AppVar, 8xv) generated via a GitHub workflow every 3 months. The workflow pulls in every Certificate in the runner's trust store (usually `/etc/certs`) and extracts the following metadata:
+
+* Owner
+* Issuer
+* Expiry not-before/not-after timestamps
+* A SHA-256 of the `SubjectPublicKeyInfo` field
+
+Those fields are placed, per certificate, into the AppVar, formatted like so:
+
+```
+Signature Field    256 bytes
+Store Version      2 bytes
+Created Timestamp  4 bytes
+Cert Entry Count   2 bytes
+// Repeat per certificate
+Owner Id           32 bytes (truncated if over)
+Issuer Id          32 bytes (truncated if over)
+Not-Before         4 bytes
+Not-After          4 bytes
+SHA-256 SPKI       32 bytes
+```
+
+Once the AppVar is complete, according to the format shown above, the entirety of the AppVar from _Store Version_ to the end is hashed with SHA-256, and then RSA signed using a 2048-bit private key stored within the GitHub repository secret vault. The corresponding public key is distributed within lwIP-CE's truststore module.
 
 # Stack Limitations
+
+Placeholder
