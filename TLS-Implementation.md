@@ -107,7 +107,7 @@ Validation proceeds as follows for each certificate in the chain (starting at le
 3. Call `tls_truststore_lookup() with the SPKI hash.
 > * FALSE if no match found or truststore in fail state
 > * TRUE if match found with `result` parameter set to a pointer to the matching certificate entry.
-> If no match found, reject and continue to the next certificate in the chain.
+> * If no match found, reject and continue to the next certificate in the chain.
 4. Validate CA constraints: 
 > * `CA = true`
 > * `keyUsage` includes `keyCertSign`
