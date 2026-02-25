@@ -105,25 +105,24 @@ Validation proceeds as follows for each certificate in the chain (starting at le
 1. Extract the `SubjectPublicKeyInfo` (SPKI) field.
 2. Compute the SHA-256 hash over the SPKI.
 3. Call `tls_truststore_lookup() with the SPKI hash.
-> a) FALSE if no match found or truststore in fail state
-> b) TRUE if match found with `result` parameter set to a pointer to the matching certificate entry.
+> * FALSE if no match found or truststore in fail state
+> * TRUE if match found with `result` parameter set to a pointer to the matching certificate entry.
 > If no match found, reject and continue to the next certificate in the chain.
 4. Validate CA constraints: 
-> a) `CA = true`
-> b) `keyUsage` includes `keyCertSign`
+> * `CA = true`
+> * `keyUsage` includes `keyCertSign`
 > If constraints are inconsistent with CA expectations, reject and continue to the next certificate in the chain.
 5. If enabled by user configuration, also validate:
-> a) Owner ID
-> b) Issuer ID
-> c) Certificate validity period (requires clock's current setting to be sane, or NTP service active), or auto-skip.
+> * Owner ID
+> * Issuer ID
+> * Certificate validity period (requires clock's current setting to be sane, or NTP service active), or auto-skip.
 6. If all required and enabled checks pass:
-> The chain is marked verified.
-> The handshake proceeds.
-7. If no certificate in the chain passes these checks:
-> The connection is terminated.
+> * The chain is marked verified.
+> * The handshake proceeds.
+7. If no certificate in the chain passes these checks, the connection is terminated.
 
 This model shifts certificate authenticity verification off-device and replaces dynamic PKI validation with a signed, curated trust anchor optimized for constrained hardware that cannot feasibly perform repeated computationally-intensive signature validations before the TLS handshake/TCP socket would time out.
 
-# Stack Limitations
+# Limitations
 
 Placeholder
