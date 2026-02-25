@@ -59,7 +59,22 @@ Not-After          4 bytes
 SHA-256 SPKI       32 bytes
 ```
 
-Once the AppVar is complete, according to the format shown above, the entirety of the AppVar from _Store Version_ to the end is hashed with SHA-256, and then RSA signed using a 2048-bit private key stored within the GitHub repository secret vault. The corresponding public key is distributed within lwIP-CE's truststore module.
+Once the AppVar is complete, according to the format shown above, the entirety of the AppVar from _Store Version_ to the end is hashed with SHA-256, and then RSA signed using a 2048-bit private key stored within the GitHub repository secret vault. The corresponding public key is distributed within lwIP-CE's truststore module. The truststore is distributed as a release artifact within the project, labeled `truststore-latest`, which users can transfer to their calculator.
+
+## TLS Init - Truststore Validation
+
+When TLS initializes (`tls_init()`), initialization of the truststore occurs automatically. First, the Version is checked to confirm that the truststore version you have will be readable by this lwIP release. Secondly, the signature field present in the AppVar is verified using the public key in your version of lwIP. _Unless the signing secret for the truststore is compromised, this should never change._ Should signature verification fail, the truststore module will be in fail-state and you will be unable to open any TLS connections until that is resolved. A proper signature verification sets the module into success-state and you will be able to open connections normally.
+
+## TLS Connect - Chain SPKI Validation
+
+When you attempt to TLS connect to a remote and the Certificate record is received, the calculator will perform a quote-unquote "full chain verification", but based on the pinned hashes, not signature verification. The calculator steps backwards through the chain, starting at the leaf certificate, following the following logic:
+
+* Extract the `SubjectPublicKeyInfo` field from the current certificate and SHA-256 hash it.
+* Call `tls_truststore_lookup()` for the SPKI hash. If no match found, step to the next certificate in the chain and start over. If a match is found, the `result` parameter of that function becomes a pointer to the matching entry in the truststore.
+* The matched entry is then checked for sane CA constraints consistent with a certifying authority (CA=true, Usage=keyCertSign). If these are not present or do not match CA expectations, the matched entry is rejected. If they do match, we proceed.
+* If matching for OwnerId/IssuerId/lifespan is enabled (user has some control over how strict the checking is), then these fields are matched as well. If they do not match, the certificate is rejected. If they match, we accept the certificate.
+* If at any point a match check fails, the Certificate is rejected and we step to the next Certificate and process it the same way. If a Certificate in the chain does pass all checks, we mark the Certificate chain as verified and proceed with the handshake.
+* If we hit the end of the chain with no matching Certificate, the connection is closed.
 
 # Stack Limitations
 
