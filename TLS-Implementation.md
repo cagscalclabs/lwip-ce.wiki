@@ -94,7 +94,7 @@ If signature verification succeeds:
 
 We premise our security model upon implicit trust of the runner OS's trust store, which will be some flavor of Ubuntu, and on the cryptographic strength of RSA-2048. Unless the signing key is compromised, the authenticity of the truststore is cryptographically guaranteed.
 
-IMPORTANT: **If the signing key for the trust store is ever compromised, we will revoke the key as soon as we become aware and issue a new keypair. We will immediately rebuild both lwIP-CE and `truststore-latest`, and the breach will be announced under the repository's Security Advisories and within the project Discord server, as well as on Cemetech and any other TI-84+ CE enthusiast forum whose user base espouses this project. **
+IMPORTANT: **If the signing key for the trust store is ever compromised, we will revoke the key as soon as we become aware and issue a new keypair. We will immediately rebuild both lwIP-CE and `truststore-latest`, and the breach will be announced under the repository's Security Advisories and within the project Discord server, as well as on Cemetech and any other TI-84+ CE enthusiast forum whose user base espouses this project.**
 
 ## TLS Connect - SPKI-Based Chain Validation
 
