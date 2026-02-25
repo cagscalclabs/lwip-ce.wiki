@@ -97,7 +97,7 @@ The security model assumes the integrity of the CI runner’s operating system t
 * The integrity of the CI environment
 * The confidentiality of the RSA-2048 signing key
 
-IMPORTANT: **If the signing key for the trust store is ever compromised, we will revoke the key as soon as we become aware and issue a new keypair. We will immediately rebuild both lwIP-CE and `truststore-latest`, and the breach will be announced under the repository's Security Advisories and within the project Discord server, as well as on Cemetech and any other TI-84+ CE enthusiast forum whose user base espouses this project.**
+IMPORTANT: **If the signing key is ever compromised, the keypair will be revoked immediately. A new keypair and truststore will be generated, and an updated lwIP-CE release will embed the new public key. The incident will be disclosed via GitHub Security Advisories, the project Discord, and relevant TI-84+ CE community forums.**
 
 ## TLS Connect - SPKI-Based Chain Validation
 
