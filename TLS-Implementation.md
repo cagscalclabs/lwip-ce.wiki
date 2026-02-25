@@ -33,19 +33,26 @@ Placeholder
 
 # Signed SPKI-Pinned Trust Store Descriptor
 
-The trust model espoused by this TLS implementation requires that we validate signature once upon stack initialization and then perform Certificate chain validation upon TLS connect using less computationally heavy logic. There are three stages to this model that are worth note.
+The TLS implementation uses a signed, SPKI-pinned trust model designed to minimize on-device computational cost while maintaining deterministic trust validation. Trust validation occurs in two stages:
+
+1. Trust store authenticity validation (once at TLS initialization)
+2. SPKI-based certificate chain validation (at connection time)
+
+This separation allows us to perform only one computationally-intensive signature verification while connection-time validation relies on significantly faster hash computations and metadata checks. I remain open to implementing full chain signature verification should we manage to accelerate RSA significantly or add a fast P-256 algorithm, but for now this will be the sole mechanism.
 
 ## Trust Store Generation
 
-The trust store is a TI-84+ CE Application Variable (AppVar, 8xv) generated via a GitHub workflow every 3 months. The workflow pulls in every Certificate in the runner's trust store (usually `/etc/certs`) and extracts the following metadata:
+The trust store is a TI-84+ CE Application Variable (AppVar, 8xv) generated via a GitHub workflow every 3 months. 
 
-* Owner
-* Issuer
-* Expiry not-before/not-after timestamps
-* A SHA-256 of the `SubjectPublicKeyInfo` field
+The workflow:
+* Enumerates certificates in the runner's trust store (typically `/etc/certs`).
+* Extracts the following metadata per certificate: 
+> * Owner
+> * Issuer
+> * Not-Before / Not-After timestamps
+> * SHA-256 of the `SubjectPublicKeyInfo` (SPKI) field
 
-Those fields are placed, per certificate, into the AppVar, formatted like so:
-
+Each certificate entry is encoded into the AppVar using the following structure:
 ```
 Signature Field    256 bytes
 Store Version      2 bytes
@@ -57,24 +64,65 @@ Issuer Id          32 bytes (truncated if over)
 Not-Before         4 bytes
 Not-After          4 bytes
 SHA-256 SPKI       32 bytes
+EOF
 ```
 
-Once the AppVar is complete, according to the format shown above, the entirety of the AppVar from _Store Version_ to the end is hashed with SHA-256, and then RSA signed using a 2048-bit private key stored within the GitHub repository secret vault. The corresponding public key is distributed within lwIP-CE's truststore module. The truststore is distributed as a release artifact within the project, labeled `truststore-latest`, which users can transfer to their calculator.
+After construction:
+* All bytes from `Store Version` to `EOF` are hashed with SHA-256.
+* The resulting hash is signed using a 2048-bit RSA private key stored in the Github repository secret vault and the resulting signature is written to `Signature Field`.
+* The corresponding public key is embedded in the lwIP-CE truststore module.
+
+The truststore is released as a project artifact labeled `truststore-latest` which users may transfer to their calculator.
 
 ## TLS Init - Truststore Validation
 
-When TLS initializes (`tls_init()`), initialization of the truststore occurs automatically. First, the Version is checked to confirm that the truststore version you have will be readable by this lwIP release. Secondly, the signature field present in the AppVar is verified using the public key in your version of lwIP. _Unless the signing secret for the truststore is compromised, this should never change._ Should signature verification fail, the truststore module will be in fail-state and you will be unable to open any TLS connections until that is resolved. A proper signature verification sets the module into success-state and you will be able to open connections normally.
+When TLS initializes (`tls_init()` is invoked):
 
-## TLS Connect - Chain SPKI Validation
+* The truststore module initializes automatically.
+* The truststore version is validated to ensure compatibility with the current lwIP release.
+* The signature field is verified using the embedded public key.
 
-When you attempt to TLS connect to a remote and the Certificate record is received, the calculator will perform a quote-unquote "full chain verification", but based on the pinned hashes, not signature verification. The calculator steps backwards through the chain, starting at the leaf certificate, following the following logic:
+If signature verification fails:
 
-* Extract the `SubjectPublicKeyInfo` field from the current certificate and SHA-256 hash it.
-* Call `tls_truststore_lookup()` for the SPKI hash. If no match found, step to the next certificate in the chain and start over. If a match is found, the `result` parameter of that function becomes a pointer to the matching entry in the truststore.
-* The matched entry is then checked for sane CA constraints consistent with a certifying authority (CA=true, Usage=keyCertSign). If these are not present or do not match CA expectations, the matched entry is rejected. If they do match, we proceed.
-* If matching for OwnerId/IssuerId/lifespan is enabled (user has some control over how strict the checking is), then these fields are matched as well. If they do not match, the certificate is rejected. If they match, we accept the certificate.
-* If at any point a match check fails, the Certificate is rejected and we step to the next Certificate and process it the same way. If a Certificate in the chain does pass all checks, we mark the Certificate chain as verified and proceed with the handshake.
-* If we hit the end of the chain with no matching Certificate, the connection is closed.
+* The truststore module enters a fail state.
+* TLS connections are disallowed.
+
+If signature verification succeeds:
+
+* The truststore enters a success state.
+* TLS connections may proceed normally.
+
+We premise our security model upon implicit trust of the runner OS's trust store, which will be some flavor of Ubuntu, and on the cryptographic strength of RSA-2048. Unless the signing key is compromised, the authenticity of the truststore is cryptographically guaranteed.
+
+IMPORTANT: **If the signing key for the trust store is ever compromised, we will revoke the key as soon as we become aware and issue a new keypair. We will immediately rebuild both lwIP-CE and `truststore-latest`, and the breach will be announced under the repository's Security Advisories and within the project Discord server, as well as on Cemetech and any other TI-84+ CE enthusiast forum whose user base espouses this project. **
+
+## TLS Connect - SPKI-Based Chain Validation
+
+Upon receiving a Certificate message during the TLS handshake, the calculator performs Certificate chain traversal using SPKI hash and metadata matching rather than on-device signature verification.
+
+Validation proceeds as follows for each certificate in the chain (starting at leaf):
+
+1. Extract the `SubjectPublicKeyInfo` (SPKI) field.
+2. Compute the SHA-256 hash over the SPKI.
+3. Call `tls_truststore_lookup() with the SPKI hash.
+> a) FALSE if no match found or truststore in fail state
+> b) TRUE if match found with `result` parameter set to a pointer to the matching certificate entry.
+> If no match found, reject and continue to the next certificate in the chain.
+4. Validate CA constraints: 
+> a) `CA = true`
+> b) `keyUsage` includes `keyCertSign`
+> If constraints are inconsistent with CA expectations, reject and continue to the next certificate in the chain.
+5. If enabled by user configuration, also validate:
+> a) Owner ID
+> b) Issuer ID
+> c) Certificate validity period (requires clock's current setting to be sane, or NTP service active), or auto-skip.
+6. If all required and enabled checks pass:
+> The chain is marked verified.
+> The handshake proceeds.
+7. If no certificate in the chain passes these checks:
+> The connection is terminated.
+
+This model shifts certificate authenticity verification off-device and replaces dynamic PKI validation with a signed, curated trust anchor optimized for constrained hardware that cannot feasibly perform repeated computationally-intensive signature validations before the TLS handshake/TCP socket would time out.
 
 # Stack Limitations
 
