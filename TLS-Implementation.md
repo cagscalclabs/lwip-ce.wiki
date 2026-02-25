@@ -124,7 +124,19 @@ Validation proceeds as follows for each certificate in the chain (starting at le
 > * The handshake proceeds.
 7. If no certificate in the chain passes these checks, the connection is terminated.
 
-This model shifts certificate authenticity verification off-device and replaces dynamic PKI validation with a signed, curated trust anchor optimized for constrained hardware that cannot feasibly perform repeated computationally-intensive signature validations before the TLS handshake/TCP socket would time out.
+This model shifts certificate authenticity verification off-device and replaces dynamic PKI validation with a signed, curated trust anchor optimized for constrained hardware that cannot feasibly perform repeated computationally-intensive signature validation during connection establishment.
+
+## Threat Surface
+
+This TLS implementation is designed for:
+* Intentional outbound connections initiated by the user.
+* Environments where trust anchors are curated and distributed via signed release artifacts.
+* Platforms where computational constraints prohibit repeated on-device PKI signature validation.
+
+It does not provide:
+* OCSP or CRL revocation checking.
+* On-device certificate signature validation.
+* Protection against compromise of the CI truststore generation environment.
 
 # Limitations
 
