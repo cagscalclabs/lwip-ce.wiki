@@ -115,7 +115,7 @@ Validation proceeds as follows for each certificate in the chain (starting at le
 5. If enabled by user configuration, also validate:
 > * Owner ID
 > * Issuer ID
-> * Certificate validity period (requires clock's current setting to be sane, or NTP service active), or auto-skip.
+> * Certificate validity period (requires clock's current setting to be sane, or NTP service active, or auto-skip).
 6. If all required and enabled checks pass:
 > * The chain is marked verified.
 > * The handshake proceeds.
