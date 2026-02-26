@@ -253,4 +253,4 @@ This project operates under a constrained embedded threat model. The primary sec
 
 This implementation focuses on securing remote communications under the assumption of trusted local execution.
 
-To sum this up in a more...tongue-in-cheek...way: Don't give your calculator to your friend and let him run an `off-by-one-aes-key` virus or next thing you know, whatever you last drew on your screen in math class will end up circulating the dark web in all its 240p glory.
+To sum this up in a more...tongue-in-cheek...way: Don't let your friends run viruses on your calculator; arbitrary code execution targeting this won't be as benign as a funny OFFBY1 prank. 
