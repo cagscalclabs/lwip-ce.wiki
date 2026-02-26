@@ -198,4 +198,26 @@ It does not provide:
 
 # Limitations
 
-Placeholder
+The TI-84+ CE is an extremely constrained platform for implementing modern cryptographic and networking systems. The TLS and networking stack described herein operates under the following hardware and architectural limitations:
+* No user-accessible interrupt system
+* No built-in logging or diagnostic infrastructure
+* No hardware cryptographic acceleration
+* ~15 MHz effective CPU speed
+* ~60 KB RAM, ~4 KB stack, ~2 MB archive storage
+* Limited memory protection and no reliable write protection for program execution memory
+* Limited public documentation and tooling support and an increasingly adversarial manufacturer
+
+These constraints materially affect implementation strategy, debugging methodology, performance characteristics, and achievable security properties. 
+
+On this platform:
+* Runtime failures typically result in a system crash and RAM reset rather than a recoverable exception or stack trace.
+* There is no native logging facility.
+* Existing emulators do not yet fully replicate USB hardware behavior, limiting the ability to debug networking interactions under emulation.
+
+As a result, development and validation require careful instrumentation, defensive coding practices, and extensive real-device testing, `printf` to a very small screen (320x240).
+
+* Architectural Constraints: The lack of user interrupts necessitates a single-threaded, event-callback-driven model. All networking and cryptographic operations are performed synchronously within this constrained model. Timing-sensitive aspects of TLS and TCP must therefore be carefully managed to avoid protocol timeouts.
+* Computational Constraints: Public-key operations such as RSA and elliptic curve computations execute in seconds rather than milliseconds. Excessive cryptographic workload during handshake may cause remote peers to timeout before completion. The current TLS design is therefore structured to minimize on-device signature verification and reduce repeated expensive operations.
+* Memory Constraints: Available RAM and stack space are extremely limited relative to typical networking environments. Buffer management, handshake state, certificate parsing, and cryptographic workspaces must be carefully sized and reused to prevent exhaustion.
+
+Hopefully this helps any cryptography enthusiasts or even professionals auditing this project understand why we had to make some decisions.
