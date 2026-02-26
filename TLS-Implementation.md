@@ -10,7 +10,7 @@ Users may also access individual cryptographic primitives and modules directly w
 
 * Random number generator
 * x25519
-* AES-GCM and AES-CBC (128-, 192-, and 256-bit keys)
+* AES-GCM, AES-CBC, and AES-CCM (128-, 192-, and 256-bit keys)
 * RSA (1024-2048 bit keys), including RSA-PSS and RSA-OAEP
 * SHA-256 and HMAC-SHA-256
 * Password-based Key Derivation (PBKDF2) for AES/RSA key derivation and password hashing
