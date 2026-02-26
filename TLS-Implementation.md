@@ -29,7 +29,59 @@ Placeholder
 
 # HWRNG Technical Descriptor
 
-Placeholder
+The hardware random number generator (HWRNG) used by this TLS implementation is derived from the CryptX project, with self-modifying code (SMC) removed due to Flash execution constraints in application context. The underlying entropy model and collection strategy remain unchanged.
+
+For a full technical description of the original design, see [this link](https://cagscalclabs.github.io/cryptx/modules/csrand.html).
+
+At a high level, the RNG operates in two phases:
+* Entropy source identification (initialization)
+* Entropy collection and compression
+
+## Entropy Sourcing and Collection
+
+During initialization, the system attempts to identify a statistically-volatile memory bit suitable for entropy extraction.
+
+The process is as follows:
+* A 512-byte region of unmapped SRAM is sampled.
+* Each bit in this region is read 1024 times in rapid succession.
+* For each bit position, the ratio of set vs. unset readings is calculated.
+* The address containing the bit whose distribution is closest to a 50/50 split is selected as the entropy source.
+* Any candidate exhibiting excessive bias (greater than a 75/25 split in either direction) is rejected.
+
+The selected bit position is then used as the entropy tap for subsequent random number generation. If no statistically acceptable source is identified during initialization, the RNG reports failure and the user should not trust the generator's output at that point.
+
+To collect entropy we:
+1. Reserve a 119-byte entropy pool.
+2. For each byte of the pool, the selected entropy tap is sampled 7 times. Each successive sample is XORed into the byte accumulator. The purpose of the consecutive XORing will be elaborated on in the next section.
+3. Once the pool is populated, a SHA-256 hash is computed over the entire 119-byte buffer.
+4. The resulting 32-byte digest is further reduced by XOR-combining eight 4-byte blocks per output byte.
+5. The final 32-bit value (u32) is returned as the random output.
+
+## Bias and Correlation
+
+Due to the electrical characteristics of the TI-84+ CE hardware, measurable correlation exists in the values of floating SRAM bits. This behavior is a property of the underlying sense amplifier circuitry and varies based on:
+* The number of consecutive reads (more reads typically lower correlation/bias)
+* The time interval between reads (higher intervals typically increase correlation/bias)
+* The physical SRAM location sampled (some regions more biased/correlated than others)
+* The specific hardware revision (behavior differs subtly across revisions)
+
+While constructing the generator, Cemetech user _Zeroko_ was instrumental in statistically mapping SRAM to the best extent possible. They spent weeks dumping output, crunching numbers, calculating bias and correlation, applying and testing mitigation. 
+
+Zeroko also provided the following explanations of SRAM, the mechanism driving correlation, and the best possible fix:
+> The circuit involved [in generating entropy] is an SRAM sense amplifier connected to bit lines with no SRAM memory cells at the relevant addresses. So [the circuit] tries to equalize the voltage on the lines (but not quite due to thermal & noise fluctuations) & then uses a comparator to decide which is higher (also subject to noise near the decision boundary).
+
+> There is also an overall bias due to how (im)balanced the equalizing circuit for each pair is. Some bits are sufficiently biased that they are not useful. For this reason taking one closer to 50% is better (gives more entropy per sample).
+
+> Another source of non-randomness distinct from the bias is that the bitlines act like capacitors, so precharging only moves their voltage toward the desired level rather than reaching it. This results in a correlation between reads, with the correlation getting weaker with a longer time interval between them and with more intervening reads performed. This is why we cannot just use a von Neumann extractor (which only de-biases) and instead have to do something like XORing many consecutive bits together (which does not fully remove the bias and correlation but can lower it to an undetectable level).
+
+Rather than hardcoding specific source addresses per model and risk missing context-specific deviations in behavior, we opted for a quick live bit-knock of the entire region to ensure that we are getting the best source at the given time. A user is free to run the initialition function at regular intervals to ensure the selected source remains best possible as context changes but be aware this will introduce a second or two pause into the runtime.
+
+Based on statistical modeling and empirical testing, XORing each read 7 times per byte of the entropy pool was determined to significantly reduce observable bias and short-range correlation under tested conditions.
+
+Empirical Shannon entropy measurements of collected output exceed the 32-bit output width under tested hardware conditions. While this does not constitute a formal entropy proof, it provides confidence that the conditioned output meets the practical unpredictability requirements of the platform’s threat model. I will not redraw the Shannon computations here, they can be observed at the link provided above.
+
+No continuous health testing or FIPS-style entropy validation is implemented (yet). I may implement this if I can justify the computational resources when weighed against potential uses of this implementation.
+
 
 # Signed SPKI-Pinned Trust Store Descriptor
 
