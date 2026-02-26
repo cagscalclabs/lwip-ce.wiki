@@ -220,10 +220,23 @@ As a result, development and validation require careful instrumentation, defensi
 * Computational Constraints: Public-key operations such as RSA and elliptic curve computations execute in seconds rather than milliseconds. Excessive cryptographic workload during handshake may cause remote peers to timeout before completion. The current TLS design is therefore structured to minimize on-device signature verification and reduce repeated expensive operations.
 * Memory Constraints: Available RAM and stack space are extremely limited relative to typical networking environments. Buffer management, handshake state, certificate parsing, and cryptographic workspaces must be carefully sized and reused to prevent exhaustion.
 
-Additionally, the TI-84+ CE is not a device designed for cryptographic safety. It has no significant defenses against most avenues of **side-channel attack**. Within the TLS modules we had to write an explicit `cryptoguard` that disables system interrupts (stopping USB activity) and wipes the stack after a cryptographic function is complete. This was intended to:
-* Prevent side-loading the device during encryption and mapping memory in use
-* Prevent residual/stale data on the stack from leaking secrets/partially transformed plaintext/ciphertext
+The TI-84+ CE is not a device designed with modern cryptographic side-channel resistance or strong execution isolation in mind. It lacks hardware support for:
+* Side-channel mitigation
+* Process isolation
+* Memory permission enforcement
+* Secure enclaves or privileged execution domains (other than the protected sectors the OS uses)
 
-We also have no reasonable way to prevent **arbitrary code execution** on device. The calculator does not implement a permissioned directory structure or any form of access controls beyond Flash write protection and even that can be exploited with moderate difficulty. Nothing stops a bad actor from patching out code in a program, appvar, or app and such an exploit can render any explicit security controls around memory areas, integrity, and authentication moot. The only plus side is that because of how the calculator is used, users have to be very intentional about what they run on their calculator. This significantly lowers the risk of an **ACE** exploit against a calculator, and I'd also venture for most bad actors, there are infinitely better targets than a calculator.
+Within the TLS implementation, additional defensive measures were introduced to mitigate risk within platform limits. Specifically:
+* A cryptographic guard mechanism temporarily disables USB activity during sensitive cryptographic operations to reduce the risk of memory observation during active computation.
+* Stack memory is explicitly wiped following completion of cryptographic routines to reduce residual data exposure.
 
-That being said, **if malware is ever released that targets lwIP/TLS for the intent of inhibiting its security controls, it will be handled similarly to a truststore private key compromise. The incident will be disclosed via GitHub Security Advisories (with the offending software named), the project Discord, and relevant TI-84+ CE community forums and the offending software will be reported as malware where it is hosted**.
+These measures reduce risk but do not provide formal side-channel resistance guarantees.
+
+The platform does not provide strong protections against arbitrary code execution. There is no permissioned directory structure or process isolation model. While Flash write protection exists, it is not sufficient to prevent modification by a determined attacker. Consequently, a malicious program executing on the device could potentially alter or bypass security controls within lwIP/TLS.
+
+This project therefore assumes (as should all end users) a threat model in which:
+* The device owner maintains control over what code is executed.
+* The firmware and installed applications are trusted.
+* The attack surface is limited primarily to network interactions initiated by the user.
+
+If malware were ever identified that specifically targets lwIP/TLS functionality in order to bypass or weaken its security controls, the incident would be handled similarly to a truststore signing key compromise. Disclosure would occur via GitHub Security Advisories, the project Discord, and relevant TI-84+ CE community forums. Identified malicious software would be publicly reported.
