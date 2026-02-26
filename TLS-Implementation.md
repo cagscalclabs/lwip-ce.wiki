@@ -82,11 +82,11 @@ The initialization routine may be rerun periodically if desired in order to main
 
 Based on statistical modeling and empirical testing, sampling each byte 7 times and XOR-combining the results was determined to significantly reduce observable bias and short-range correlation under tested conditions.
 
-Empirical Shannon entropy measurements of collected output exceed the 32-bit output width under tested hardware conditions (totaling 96.4 bits of entropy per 32 bits of generator output). While this does not constitute a formal entropy rate proof, it provides confidence that the conditioned output satisfies the practical unpredictability requirements of the platform’s threat model.
+Empirical Shannon entropy measurements of collected output exceed the 32-bit output width under tested hardware conditions (measured at approximately 96.4 bits of Shannon entropy per 32 bits of generator output). While Shannon entropy does not constitute a formal entropy rate proof or min-entropy bound, these measurements provide confidence that the conditioned output meets the practical unpredictability requirements of the platform’s threat model.
 
 No continuous health testing or FIPS-style entropy validation is implemented at this time. Such mechanisms may be introduced in future revisions if computational cost can be justified relative to intended platform usage.
 
-NOTE: **The behavior of SRAM is only a guarantee on hardware (an actual TI-84+ CE). CEmu and other emulators use a deterministic RNG to simulate SRAM noise and thus we cannot assert cryptographic safety to the extent we can on hardware.**
+NOTE: **The entropy behavior described here applies only to physical TI-84+ CE hardware. Emulators such as CEmu simulate SRAM behavior using deterministic pseudo-random sources and therefore do not provide equivalent entropy guarantees. Cryptographic safety assumptions made for hardware execution do not apply when running under emulation. Bear this in mind when using this TLS stack from an emulator.**
 
 
 # Signed SPKI-Pinned Trust Store Descriptor
