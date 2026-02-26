@@ -243,6 +243,37 @@ If malware were ever identified that specifically targets lwIP/TLS functionality
 
 The security guarantees of this implementation are therefore bounded by the physical and architectural limitations of the TI-84+ CE platform.
 
+
+# Testing
+
+This implementation undergoes comprehensive unit testing and timing consistency profiling for all cryptographic primitives and full modules. A commit does not advance to release unless all unit tests and timing consistency checks pass.
+
+### Unit Tests
+
+Unit tests are structured as follows:
+* Where an applicable RFC provides official test vectors, all relevant vectors are utilized.
+* Where the RFC provides validation procedures rather than fixed vectors (e.g., X.509 or PKCS#8 parsing), we follow those procedures using independently generated reference artifacts (e.g., OpenSSL-generated entities).
+
+## Timing Consistency Tests
+
+Timing consistency validation is performed for all primitives and modules expected to operate in constant time, including:
+* AES (CBC, GCM, CCM)
+* RNG
+* SHA-256 / HMAC-SHA-256
+* PBKDF2
+* x25519
+* Secure byte comparison
+
+Timing results are evaluated under two categories:
+* Stability: Identical inputs are executed repeatedly under controlled conditions. The primitive passes if the standard deviation of CPU cycle counts remains below 1% of the mean runtime. Any primitive exceeding this threshold fails.
+* Differential: Inputs are grouped into the following structural classes:
+> * Best-case
+> * Worst-case
+> * Random
+> * Edge-case
+> Each class is executed multiple times. If a single class exhibits a statistically consistent runtime deviation from the others (≥75% of runs trending higher or lower beyond configured cycle thresholds), the primitive fails.
+
+
 # Conclusion
 
 This project operates under a constrained embedded threat model. The primary security objective is to protect network communications initiated by a device owner against remote attackers over untrusted networks. The following assumptions apply:
