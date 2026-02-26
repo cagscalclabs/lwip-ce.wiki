@@ -242,3 +242,15 @@ This project therefore assumes (as should all end users) a threat model in which
 If malware were ever identified that specifically targets lwIP/TLS functionality in order to bypass or weaken its security controls, the incident would be handled similarly to a truststore signing key compromise. Disclosure would occur via GitHub Security Advisories, the project Discord, and relevant TI-84+ CE community forums. Identified malicious software would be publicly reported.
 
 The security guarantees of this implementation are therefore bounded by the physical and architectural limitations of the TI-84+ CE platform.
+
+# Conclusion
+
+This project operates under a constrained embedded threat model. The primary security objective is to protect network communications initiated by a device owner against remote attackers over untrusted networks. The following assumptions apply:
+* The device owner is responsible for physical control of the device
+* Installed software and firmware is trusted
+* ACE is outside the defensive scope and capability of this implementation
+* The primary adversary is a remote network participant
+
+This implementation focuses on securing remote communications under the assumption of trusted local execution.
+
+To sum this up in a more...tongue-in-cheek...way: Don't give your calculator to your friend and let him run an `off-by-one-aes-key` virus or next thing you know, whatever you last drew on your screen in math class will end up circulating the dark web in all its 240p glory.
