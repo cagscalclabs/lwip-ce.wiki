@@ -240,3 +240,5 @@ This project therefore assumes (as should all end users) a threat model in which
 * The attack surface is limited primarily to network interactions initiated by the user.
 
 If malware were ever identified that specifically targets lwIP/TLS functionality in order to bypass or weaken its security controls, the incident would be handled similarly to a truststore signing key compromise. Disclosure would occur via GitHub Security Advisories, the project Discord, and relevant TI-84+ CE community forums. Identified malicious software would be publicly reported.
+
+The security guarantees of this implementation are therefore bounded by the physical and architectural limitations of the TI-84+ CE platform.
