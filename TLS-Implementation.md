@@ -266,12 +266,7 @@ Timing consistency validation is performed for all primitives and modules expect
 
 Timing results are evaluated under two categories:
 * Stability: Identical inputs are executed repeatedly under controlled conditions. The primitive passes if the standard deviation of CPU cycle counts remains below 1% of the mean runtime. Any primitive exceeding this threshold fails.
-* Differential: Inputs are grouped into the following structural classes:
-> * Best-case
-> * Worst-case
-> * Random
-> * Edge-case
-> Each class is executed multiple times. If a single class exhibits a statistically consistent runtime deviation from the others (≥75% of runs trending higher or lower beyond configured cycle thresholds), the primitive fails.
+* Differential: Inputs are grouped into the following structural classes: best-case, worst-case, random, edge-case. Each class is executed multiple times. If a single class exhibits a statistically consistent runtime deviation from the others (>=75% of runs trending higher or lower beyond configured cycle thresholds), the primitive fails.
 
 
 # Conclusion
