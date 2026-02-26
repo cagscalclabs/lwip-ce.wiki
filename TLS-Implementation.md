@@ -254,7 +254,7 @@ Unit tests are structured as follows:
 * Where an applicable RFC provides official test vectors, all relevant vectors are utilized.
 * Where the RFC provides validation procedures rather than fixed vectors (e.g., X.509 or PKCS#8 parsing), we follow those procedures using independently generated reference artifacts (e.g., OpenSSL-generated entities).
 
-## Timing Consistency Tests
+### Timing Consistency Tests
 
 Timing consistency validation is performed for all primitives and modules expected to operate in constant time, including:
 * AES (CBC, GCM, CCM)
