@@ -60,8 +60,8 @@ To collect entropy we:
 ## Bias and Correlation
 
 Due to the electrical characteristics of the TI-84+ CE hardware, measurable correlation exists in the values of floating SRAM bits. This behavior is a property of the underlying sense amplifier circuitry and varies based on:
-* The number of consecutive reads (more reads typically lower correlation/bias)
-* The time interval between reads (higher intervals typically increase correlation/bias)
+* The number of consecutive reads (more reads typically weakens correlation/bias)
+* The time interval between reads (higher intervals typically weaken correlation/bias)
 * The physical SRAM location sampled (some regions more biased/correlated than others)
 * The specific hardware revision (behavior differs subtly across revisions)
 
