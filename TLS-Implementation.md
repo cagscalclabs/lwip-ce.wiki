@@ -268,6 +268,12 @@ Timing results are evaluated under two categories:
 * Stability: Identical inputs are executed repeatedly under controlled conditions. The primitive passes if the standard deviation of CPU cycle counts remains below 1% of the mean runtime. Any primitive exceeding this threshold fails.
 * Differential: Inputs are grouped into the following structural classes: best-case, worst-case, random, edge-case. Each class is executed multiple times. If a single class exhibits a statistically consistent runtime deviation from the others (>=75% of runs trending higher or lower beyond configured cycle thresholds), the primitive fails.
 
+The most recent results of unit testing, timing consistency validation, and differential benchmarks are publicly available for audit in the [GitHub Actions tab](https://github.com/cagscalclabs/lwip-ce/actions) under the **Unit Tests + Profiling** workflow.
+
+These automated tests execute via an emulated autotester environment. While emulator-based cycle measurements are suitable for detecting structural timing divergence, hardware validation is encouraged for additional assurance. End users may download and run the `tls_timing` test directly on a physical TI-84+ CE device. Note that full timing runs may require several hours to complete.
+
+For deeper analysis, compiling with the `-DTLS_TIMING_VERBOSE` flag enables verbose per-run timing output. This allows inspection of raw cycle metrics and aids in evaluating whether differential thresholds are appropriately calibrated for specific modules.
+
 
 # Conclusion
 
