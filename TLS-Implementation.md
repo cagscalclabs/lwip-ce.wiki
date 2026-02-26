@@ -76,7 +76,7 @@ Zeroko also provided the following explanations of SRAM, the mechanism driving c
 
 > Another source of non-randomness distinct from the bias is that the bitlines act like capacitors, so precharging only moves their voltage toward the desired level rather than reaching it. This results in a correlation between reads, with the correlation getting weaker with a longer time interval between them and with more intervening reads performed. This is why we cannot just use a von Neumann extractor (which only de-biases) and instead have to do something like XORing many consecutive bits together (which does not fully remove the bias and correlation but can lower it to an undetectable level).
 
-Rather than hardcoding specific source addresses per hardware model and risking context-specific deviations in behavior, the implementation performs a live statistical scan of the entire region during initialization to select the best entropy source under current operating conditions.
+Rather than hardcoding specific source addresses per hardware model and risking ignoring context-specific deviations in behavior, the implementation performs a live statistical scan of the entire region during initialization to select the best entropy source under current operating conditions.
 
 The initialization routine may be rerun periodically if desired in order to maintain the current best source of entropy. However, doing so will introduce a noticeable delay (approximately one to two seconds) during execution.
 
