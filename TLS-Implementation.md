@@ -205,7 +205,7 @@ The TI-84+ CE is an extremely constrained platform for implementing modern crypt
 * ~15 MHz effective CPU speed
 * ~60 KB RAM, ~4 KB stack, ~2 MB archive storage
 * Limited memory protection and no reliable write protection for program execution memory
-* Limited public documentation and tooling support and an increasingly adversarial manufacturer
+* Limited public documentation and minimal tooling support
 
 These constraints materially affect implementation strategy, debugging methodology, performance characteristics, and achievable security properties. 
 
@@ -220,4 +220,10 @@ As a result, development and validation require careful instrumentation, defensi
 * Computational Constraints: Public-key operations such as RSA and elliptic curve computations execute in seconds rather than milliseconds. Excessive cryptographic workload during handshake may cause remote peers to timeout before completion. The current TLS design is therefore structured to minimize on-device signature verification and reduce repeated expensive operations.
 * Memory Constraints: Available RAM and stack space are extremely limited relative to typical networking environments. Buffer management, handshake state, certificate parsing, and cryptographic workspaces must be carefully sized and reused to prevent exhaustion.
 
-Hopefully this helps any cryptography enthusiasts or even professionals auditing this project understand why we had to make some decisions.
+Additionally, the TI-84+ CE is not a device designed for cryptographic safety. It has no significant defenses against most avenues of **side-channel attack**. Within the TLS modules we had to write an explicit `cryptoguard` that disables system interrupts (stopping USB activity) and wipes the stack after a cryptographic function is complete. This was intended to:
+* Prevent side-loading the device during encryption and mapping memory in use
+* Prevent residual/stale data on the stack from leaking secrets/partially transformed plaintext/ciphertext
+
+We also have no reasonable way to prevent **arbitrary code execution** on device. The calculator does not implement a permissioned directory structure or any form of access controls beyond Flash write protection and even that can be exploited with moderate difficulty. Nothing stops a bad actor from patching out code in a program, appvar, or app and such an exploit can render any explicit security controls around memory areas, integrity, and authentication moot. The only plus side is that because of how the calculator is used, users have to be very intentional about what they run on their calculator. This significantly lowers the risk of an **ACE** exploit against a calculator, and I'd also venture for most bad actors, there are infinitely better targets than a calculator.
+
+That being said, **if malware is ever released that targets lwIP/TLS for the intent of inhibiting its security controls, it will be handled similarly to a truststore private key compromise. The incident will be disclosed via GitHub Security Advisories (with the offending software named), the project Discord, and relevant TI-84+ CE community forums and the offending software will be reported as malware where it is hosted**.
