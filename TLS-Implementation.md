@@ -82,7 +82,7 @@ The initialization routine may be rerun periodically if desired in order to main
 
 Based on statistical modeling and empirical testing, sampling each byte 7 times and XOR-combining the results was determined to significantly reduce observable bias and short-range correlation under tested conditions.
 
-Empirical Shannon entropy measurements of collected output exceed the 32-bit output width under tested hardware conditions (measured at approximately 96.4 bits of Shannon entropy per 32 bits of generator output). While Shannon entropy does not constitute a formal entropy rate proof or min-entropy bound, these measurements provide confidence that the conditioned output meets the practical unpredictability requirements of the platform’s threat model.
+Empirical Shannon entropy measurements of collected output exceed the 32-bit output width under tested hardware conditions (measured at approximately 96.4 bits of Shannon entropy per 32 bits of generator output; see the link above for the proof). While Shannon entropy does not constitute a formal entropy rate proof or min-entropy bound, these measurements provide confidence that the conditioned output meets the practical unpredictability requirements of the platform’s threat model.
 
 No continuous health testing or FIPS-style entropy validation is implemented at this time. Such mechanisms may be introduced in future revisions if computational cost can be justified relative to intended platform usage.
 
