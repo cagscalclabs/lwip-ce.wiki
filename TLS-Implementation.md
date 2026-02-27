@@ -84,7 +84,14 @@ Based on statistical modeling and empirical testing, sampling each byte 7 times 
 
 Empirical Shannon entropy measurements of collected output exceed the 32-bit output width under tested hardware conditions (measured at approximately 96.4 bits of Shannon entropy per 32 bits of generator output; see the link above for the proof). While Shannon entropy does not constitute a formal entropy rate proof or min-entropy bound, these measurements provide confidence that the conditioned output meets the practical unpredictability requirements of the platform’s threat model.
 
-No continuous health testing or FIPS-style entropy validation is implemented at this time. Such mechanisms may be introduced in future revisions if computational cost can be justified relative to intended platform usage.
+## Runtime Sanity Checking
+
+Every 30 seconds from the time the TLS module is started (assuming close-to-asyncronous callback interval), a sanity check on the output of the RNG is run. A 32 byte random output is requested and the following checks are performed:
+* Stuck-output: Is this run of 32 bytes the same as the last run?
+* Monobit testing: Is the total count of set bits in this run between 88 and 168?
+* Max equal byte run: Does a single byte repeat more than 4 times in a row?
+
+If any of these checks fail three (3) times in a row, `tls_random_init_entropy()` is called. This allows the generator to seek out another entropy tap, under the assumption that the previous one has become stale. This happens invisibly to the user.
 
 NOTE: **The entropy behavior described here applies only to physical TI-84+ CE hardware. Emulators such as CEmu simulate SRAM behavior using deterministic pseudo-random sources and therefore do not provide equivalent entropy guarantees. Cryptographic safety assumptions made for hardware execution do not apply when running under emulation. Bear this in mind when using this TLS stack from an emulator.**
 
